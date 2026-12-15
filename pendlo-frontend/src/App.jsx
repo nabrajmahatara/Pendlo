@@ -4,12 +4,12 @@ import {
   Bell,
   CalendarClock,
   Check,
-  CheckCircle2,
   Download,
   ListTodo,
   LogOut,
   MessageSquare,
   Plus,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import { API_BASE, apiRequest, getToken, setToken } from './api/client';
@@ -24,11 +24,11 @@ import TeamView from './components/TeamView';
 import NotificationsView from './components/NotificationsView';
 
 const URGENCY_STYLES = {
-  overdue: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]',
-  today: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
-  soon: 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]',
-  later: 'bg-[#F7F5F2] text-[#57534E] border-[#E7E5E4]',
-  none: 'bg-[#FAF8F5] text-[#78716C] border-[#E7E5E4]',
+  overdue: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+  today: 'bg-[#FFF3C4] text-[#2B2D26] border-[#F3D98B]',
+  soon: 'bg-[#F4F1EA] text-[#2B2D26] border-[#E5E1D8]',
+  later: 'bg-[#FAF8F5] text-[#5C5E54] border-[#E5E1D8]',
+  none: 'bg-[#FAF8F5] text-[#6B6D62] border-[#E5E1D8]',
   done: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
 };
 
@@ -43,14 +43,14 @@ export default function App() {
   const [channels, setChannels] = useState({});
 
   const [activeTab, setActiveTab] = useState('todo'); // todo | timeline | team | notifications
-  const [filterUrgency, setFilterUrgency] = useState('left'); // left | overdue | today | done
+  const [showCompleted, setShowCompleted] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [peakToast, setPeakToast] = useState('');
 
-  // Simple Quick-Add state
+  // Quick-Add state (Doherty + Fitts)
   const [quickTitle, setQuickTitle] = useState('');
   const [quickDue, setQuickDue] = useState('');
   const [quickRemind, setQuickRemind] = useState(true);
-  const [addingQuick, setAddingQuick] = useState(false);
 
   const [taskModal, setTaskModal] = useState(null);
   const [workspaceModal, setWorkspaceModal] = useState(null);
@@ -151,71 +151,111 @@ export default function App() {
     return () => socket.disconnect();
   }, [user, activeWorkspace?._id]);
 
-  const stats = useMemo(() => {
-    let totalLeft = 0;
-    let overdue = 0;
-    let dueToday = 0;
-    let completed = 0;
+  // Goal-Gradient & Miller's Law grouping
+  const { totalCount, doneCount, leftCount, progressPct, groups, completedTasks } = useMemo(() => {
+    const overdue = [];
+    const today = [];
+    const upcoming = [];
+    const anytime = [];
+    const done = [];
 
     for (const t of tasks) {
       if (t.status === 'done') {
-        completed += 1;
+        done.push(t);
         continue;
       }
-      totalLeft += 1;
       const info = getCountdownInfo(t.dueDate, t.status);
-      if (info.urgency === 'overdue') overdue += 1;
-      if (info.urgency === 'today') dueToday += 1;
+      if (info.urgency === 'overdue') overdue.push(t);
+      else if (info.urgency === 'today') today.push(t);
+      else if (info.urgency === 'soon' || info.urgency === 'later') upcoming.push(t);
+      else anytime.push(t);
     }
-    return { totalLeft, overdue, dueToday, completed };
+
+    const total = tasks.length;
+    const completed = done.length;
+    const left = total - completed;
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    return {
+      totalCount: total,
+      doneCount: completed,
+      leftCount: left,
+      progressPct: pct,
+      groups: [
+        { id: 'overdue', title: 'Overdue', items: overdue, highlight: 'text-[#B91C1C]' },
+        { id: 'today', title: 'Due Today', items: today, highlight: 'text-[#2B2D26]' },
+        { id: 'upcoming', title: 'Next Days', items: upcoming, highlight: 'text-[#5C5E54]' },
+        { id: 'anytime', title: 'Anytime', items: anytime, highlight: 'text-[#6B6D62]' },
+      ],
+      completedTasks: done,
+    };
   }, [tasks]);
 
-  const filteredTasks = useMemo(() => {
-    return tasks.filter((t) => {
-      const info = getCountdownInfo(t.dueDate, t.status);
-      if (filterUrgency === 'left') return t.status !== 'done';
-      if (filterUrgency === 'overdue') return t.status !== 'done' && info.urgency === 'overdue';
-      if (filterUrgency === 'today') return t.status !== 'done' && info.urgency === 'today';
-      if (filterUrgency === 'done') return t.status === 'done';
-      return true;
-    });
-  }, [tasks, filterUrgency]);
+  function showPeakFeedback(msg) {
+    setPeakToast(msg);
+    setTimeout(() => setPeakToast(''), 2400);
+  }
 
+  // Doherty Threshold: instant optimistic add
   async function handleQuickAdd(e) {
     e.preventDefault();
     if (!quickTitle.trim() || !activeWorkspace?._id) return;
-    setAddingQuick(true);
-    try {
-      const dueIso = quickDue ? new Date(quickDue).toISOString() : null;
-      const reminderIso =
-        quickDue && quickRemind
-          ? new Date(new Date(quickDue).getTime() - 3600000).toISOString()
-          : null;
 
+    const tempId = `temp-${Date.now()}`;
+    const dueIso = quickDue ? new Date(quickDue).toISOString() : null;
+    const reminderIso =
+      quickDue && quickRemind
+        ? new Date(new Date(quickDue).getTime() - 3600000).toISOString()
+        : null;
+
+    const optimistic = {
+      _id: tempId,
+      workspaceId: activeWorkspace._id,
+      title: quickTitle.trim(),
+      status: 'todo',
+      dueDate: dueIso,
+      reminderAt: reminderIso,
+      subtasks: [],
+      assignees: [user],
+      comments: [],
+    };
+
+    setTasks((prev) => [optimistic, ...prev]);
+    setQuickTitle('');
+    setQuickDue('');
+
+    try {
       const data = await apiRequest('/api/tasks', {
         method: 'POST',
         body: JSON.stringify({
           workspaceId: activeWorkspace._id,
-          title: quickTitle.trim(),
+          title: optimistic.title,
           dueDate: dueIso,
           reminderAt: reminderIso,
         }),
       });
-      setTasks((prev) =>
-        prev.some((t) => t._id === data.task._id) ? prev : [data.task, ...prev]
-      );
-      setQuickTitle('');
-      setQuickDue('');
-    } finally {
-      setAddingQuick(false);
+      setTasks((prev) => prev.map((t) => (t._id === tempId ? data.task : t)));
+    } catch {
+      setTasks((prev) => prev.filter((t) => t._id !== tempId));
     }
   }
 
+  // Doherty Threshold + Peak-End: instant toggle + reward toast
   async function toggleTaskDone(task) {
     const nextStatus = task.status === 'done' ? 'todo' : 'done';
     setTasks((prev) =>
       prev.map((t) => (t._id === task._id ? { ...t, status: nextStatus } : t))
     );
+
+    if (nextStatus === 'done') {
+      const remainingAfter = Math.max(0, leftCount - 1);
+      showPeakFeedback(
+        remainingAfter === 0
+          ? 'All caught up! Nothing left to do.'
+          : `Completed "${task.title}" · ${remainingAfter} left`
+      );
+    }
+
     try {
       const data = await apiRequest(`/api/tasks/${task._id}`, {
         method: 'PATCH',
@@ -243,7 +283,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F5F2] text-sm font-medium text-[#57534E]">
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] text-sm font-medium text-[#5C5E54]">
         Loading Pendlo...
       </div>
     );
@@ -254,27 +294,24 @@ export default function App() {
   }
 
   const navItems = [
-    { id: 'todo', label: 'Work Left', shortLabel: 'Left', icon: ListTodo, badge: stats.totalLeft },
-    { id: 'timeline', label: 'Timeline', shortLabel: 'When', icon: CalendarClock },
-    { id: 'team', label: 'Together', shortLabel: 'Team', icon: Users },
+    { id: 'todo', label: 'Tasks', icon: ListTodo, badge: leftCount },
+    { id: 'timeline', label: 'Timeline', icon: CalendarClock },
+    { id: 'team', label: 'Team', icon: Users },
     {
       id: 'notifications',
       label: 'Alerts',
-      shortLabel: 'Alerts',
       icon: Bell,
       badge: unreadCount > 0 ? unreadCount : null,
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#F7F5F2] text-[#1C1917] flex flex-col">
-      {/* Clean Top Bar (All devices) */}
-      <header className="sticky top-0 z-30 bg-[#F7F5F2]/90 backdrop-blur-md border-b border-[#E7E5E4]">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#2B2D26] flex flex-col">
+      {/* Top Header (Jakob's Law: clean, predictable, spacious) */}
+      <header className="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E5E1D8]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Logo size={26} />
-
-            {/* Workspace Selector */}
+            <Logo size={28} />
             <select
               value={activeWorkspace?._id || ''}
               onChange={(e) => {
@@ -285,7 +322,7 @@ export default function App() {
                 }
               }}
               aria-label="Select workspace"
-              className="max-w-[150px] sm:max-w-[200px] truncate text-xs font-semibold bg-white border border-[#E7E5E4] rounded-lg px-2.5 py-1.5 text-[#1C1917] focus:outline-none focus:border-[#0F766E] cursor-pointer"
+              className="min-h-[38px] max-w-[145px] sm:max-w-[200px] truncate text-xs font-semibold bg-white border border-[#E5E1D8] rounded-xl px-3 py-1.5 text-[#2B2D26] focus:outline-none focus:border-[#2B2D26] cursor-pointer"
             >
               {workspaces.map((ws) => (
                 <option key={ws._id} value={ws._id}>
@@ -296,52 +333,21 @@ export default function App() {
             </select>
           </div>
 
-          {/* Desktop / Laptop Nav Tabs */}
-          <nav className="hidden md:flex items-center gap-1 bg-[#EDEAE4] p-1 rounded-xl">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    active
-                      ? 'bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                      : 'text-[#57534E] hover:text-[#1C1917]'
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#0F766E]' : ''}`} />
-                  {item.label}
-                  {item.badge !== undefined && item.badge !== null && (
-                    <span className="font-mono-num text-[10px] px-1.5 py-0.2 rounded-full bg-[#F0FDFA] text-[#0F766E]">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right Actions */}
           <div className="flex items-center gap-2">
             {installPrompt && (
               <button
                 type="button"
                 onClick={handleInstallPwa}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold cursor-pointer"
-                title="Install Pendlo App"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF3C4] border border-[#F3D98B] text-[#2B2D26] text-xs font-bold cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Install</span>
+                <span className="hidden sm:inline">Install App</span>
               </button>
             )}
 
             <div
               title={`${user.name} (${user.email})`}
-              className="w-7 h-7 rounded-full text-[11px] font-bold text-white flex items-center justify-center shrink-0"
-              style={{ backgroundColor: user.avatarColor || '#0F766E' }}
+              className="w-8 h-8 rounded-full text-xs font-bold bg-[#2B2D26] text-[#FFF3C4] flex items-center justify-center shrink-0"
             >
               {user.name?.[0]?.toUpperCase()}
             </div>
@@ -350,37 +356,99 @@ export default function App() {
               type="button"
               onClick={handleLogout}
               title="Sign out"
-              className="p-1.5 rounded-lg text-[#78716C] hover:text-[#BE123C] hover:bg-[#FFF1F2] cursor-pointer"
+              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl text-[#6B6D62] hover:text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
+
+        {/* Desktop / Laptop Clear 4-Tab Bar (Fitts's + Hick's Law) */}
+        <div className="hidden md:block border-t border-[#ECE8DF] bg-[#F4F1EA]/70">
+          <div className="max-w-3xl mx-auto px-6 py-2 grid grid-cols-4 gap-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`min-h-[42px] flex items-center justify-center gap-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? 'bg-[#2B2D26] text-[#FAF8F5] shadow-sm'
+                      : 'text-[#5C5E54] hover:bg-white hover:text-[#2B2D26]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${active ? 'text-[#FFF3C4]' : ''}`} />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && item.badge !== null && (
+                    <span
+                      className={`font-mono-num text-[11px] px-1.5 py-0.5 rounded-full ${
+                        active
+                          ? 'bg-[#FFF3C4] text-[#2B2D26]'
+                          : 'bg-[#E5E1D8] text-[#2B2D26]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </header>
 
-      {/* Main Centered Studio Container */}
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12">
+      {/* Main Content */}
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-12">
         {activeTab === 'todo' && (
           <div className="space-y-5">
-            {/* Simple Quick-Add Card */}
+            {/* Goal-Gradient Progress Card */}
+            <div className="bg-white border border-[#E5E1D8] rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#6B6D62]">
+                    {activeWorkspace?.name || 'Workspace'} Progress
+                  </p>
+                  <p className="text-sm font-semibold text-[#2B2D26] mt-0.5">
+                    {leftCount === 0 && totalCount > 0
+                      ? 'All work completed!'
+                      : `${leftCount} ${leftCount === 1 ? 'task' : 'tasks'} left to do`}
+                  </p>
+                </div>
+                <span className="font-mono-num text-sm font-bold px-3 py-1 rounded-full bg-[#FFF3C4] border border-[#F3D98B] text-[#2B2D26]">
+                  {doneCount}/{totalCount} · {progressPct}%
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-[#F2EFE8] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#2B2D26] transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Quick-Add Bar (Fitts's + Von Restorff) */}
             <form
               onSubmit={handleQuickAdd}
-              className="bg-white border border-[#E7E5E4] rounded-2xl p-3.5 sm:p-4 shadow-[0_1px_4px_rgba(28,25,23,0.04)] space-y-3"
+              className="bg-white border border-[#E5E1D8] rounded-2xl p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(43,45,38,0.03)] space-y-3"
             >
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={quickTitle}
                   onChange={(e) => setQuickTitle(e.target.value)}
-                  placeholder="What work is left to do?"
-                  className="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-[#FAF8F5] border border-[#E7E5E4] rounded-xl focus:outline-none focus:border-[#0F766E] focus:bg-white"
+                  placeholder="What work do you need to finish?"
+                  className="flex-1 min-w-0 min-h-[46px] px-4 py-2.5 text-sm bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26] focus:bg-white"
                 />
                 <button
                   type="submit"
-                  disabled={addingQuick || !quickTitle.trim()}
-                  className="px-4 py-2.5 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  disabled={!quickTitle.trim()}
+                  className="min-h-[46px] px-5 py-2.5 bg-[#2B2D26] hover:bg-[#3B3E35] disabled:opacity-45 text-[#FAF8F5] text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> Add
+                  <Plus className="w-4 h-4 text-[#FFF3C4]" />
+                  <span>Add</span>
                 </button>
               </div>
 
@@ -391,19 +459,19 @@ export default function App() {
                     value={quickDue}
                     onChange={(e) => setQuickDue(e.target.value)}
                     aria-label="Due date and time"
-                    className="px-2.5 py-1.5 text-xs bg-[#FAF8F5] border border-[#E7E5E4] rounded-lg focus:outline-none focus:border-[#0F766E]"
+                    className="min-h-[38px] px-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#E5E1D8] rounded-lg focus:outline-none focus:border-[#2B2D26]"
                   />
                   {quickDue && (
                     <button
                       type="button"
                       onClick={() => setQuickRemind((r) => !r)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-medium cursor-pointer ${
+                      className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
                         quickRemind
-                          ? 'bg-[#F0FDFA] border-[#99F6E4] text-[#0F766E]'
-                          : 'bg-[#FAF8F5] border-[#E7E5E4] text-[#78716C]'
+                          ? 'bg-[#FFF3C4] border-[#F3D98B] text-[#2B2D26]'
+                          : 'bg-[#FAF8F5] border-[#E5E1D8] text-[#6B6D62]'
                       }`}
                     >
-                      <Bell className="w-3 h-3" />
+                      <Bell className="w-3.5 h-3.5" />
                       {quickRemind ? 'Remind 1h before' : 'No reminder'}
                     </button>
                   )}
@@ -412,133 +480,165 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setTaskModal({ task: null })}
-                  className="text-xs font-semibold text-[#57534E] hover:text-[#0F766E] cursor-pointer"
+                  className="min-h-[38px] px-2.5 text-xs font-semibold text-[#5C5E54] hover:text-[#2B2D26] cursor-pointer"
                 >
-                  + More options
+                  + Subtasks & Team
                 </button>
               </div>
             </form>
 
-            {/* Compact Filter + Inline Stats */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { key: 'left', label: `Left (${stats.totalLeft})` },
-                  { key: 'overdue', label: `Overdue (${stats.overdue})` },
-                  { key: 'today', label: `Today (${stats.dueToday})` },
-                  { key: 'done', label: `Done (${stats.completed})` },
-                ].map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setFilterUrgency(f.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                      filterUrgency === f.key
-                        ? 'bg-[#1C1917] text-white'
-                        : 'bg-white border border-[#E7E5E4] text-[#57534E] hover:border-[#D6D3D1]'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Clean Task List */}
-            {filteredTasks.length === 0 ? (
-              <div className="bg-white border border-[#E7E5E4] rounded-2xl p-10 text-center">
-                <CheckCircle2 className="w-7 h-7 text-[#0F766E] mx-auto mb-2" />
-                <p className="text-sm font-semibold text-[#1C1917]">Nothing here</p>
-                <p className="text-xs text-[#78716C] mt-1">
-                  Add a task above to track how many days are left.
+            {/* Miller's Law Chunked Task Groups */}
+            {leftCount === 0 ? (
+              <div className="bg-[#FFF3C4]/60 border border-[#F3D98B] rounded-2xl p-8 text-center animate-pop-in">
+                <Sparkles className="w-7 h-7 text-[#2B2D26] mx-auto mb-2" />
+                <p className="text-base font-bold text-[#2B2D26]">
+                  All caught up!
+                </p>
+                <p className="text-xs text-[#5C5E54] mt-1">
+                  You have zero pending work left here. Add a new task above whenever you&apos;re ready.
                 </p>
               </div>
             ) : (
-              <div className="bg-white border border-[#E7E5E4] rounded-2xl divide-y divide-[#F0ECE6] overflow-hidden">
-                {filteredTasks.map((t) => {
-                  const info = getCountdownInfo(t.dueDate, t.status);
-                  const doneSub = (t.subtasks || []).filter((s) => s.completed).length;
-                  const totalSub = (t.subtasks || []).length;
-
-                  return (
-                    <div
-                      key={t._id}
-                      className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FAF8F5]/70 transition min-h-[56px]"
+              <div className="space-y-4">
+                {groups
+                  .filter((g) => g.items.length > 0)
+                  .map((group) => (
+                    <section
+                      key={group.id}
+                      className="bg-white border border-[#E5E1D8] rounded-2xl overflow-hidden"
                     >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <button
-                          type="button"
-                          onClick={() => toggleTaskDone(t)}
-                          aria-label="Toggle task complete"
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition cursor-pointer ${
-                            t.status === 'done'
-                              ? 'bg-[#0F766E] border-[#0F766E] text-white'
-                              : 'border-[#D6D3D1] bg-white hover:border-[#0F766E]'
-                          }`}
-                        >
-                          {t.status === 'done' && <Check className="w-3.5 h-3.5" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setTaskModal({ task: t })}
-                          className="text-left min-w-0 flex-1 cursor-pointer"
-                        >
-                          <p
-                            className={`text-sm font-semibold truncate ${
-                              t.status === 'done'
-                                ? 'line-through text-[#78716C]'
-                                : 'text-[#1C1917]'
-                            }`}
-                          >
-                            {t.title}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2.5 mt-0.5 text-[11px] text-[#78716C]">
-                            <span>{info.formattedDue}</span>
-                            {totalSub > 0 && (
-                              <span className="font-mono-num">
-                                {doneSub}/{totalSub} steps
-                              </span>
-                            )}
-                            {t.reminderAt && (
-                              <span className="inline-flex items-center gap-0.5 text-[#0F766E]">
-                                <Bell className="w-3 h-3" /> Alert
-                              </span>
-                            )}
-                            {t.comments?.length > 0 && (
-                              <span className="inline-flex items-center gap-0.5">
-                                <MessageSquare className="w-3 h-3" /> {t.comments.length}
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="hidden sm:flex -space-x-1.5">
-                          {(t.assignees || []).slice(0, 2).map((a) => (
-                            <div
-                              key={a._id}
-                              title={a.name}
-                              className="w-6 h-6 rounded-full ring-2 ring-white text-[10px] font-bold text-white flex items-center justify-center"
-                              style={{ backgroundColor: a.avatarColor || '#0F766E' }}
-                            >
-                              {a.name?.[0]?.toUpperCase()}
-                            </div>
-                          ))}
-                        </div>
-
-                        <span
-                          className={`font-mono-num text-[11px] font-semibold px-2.5 py-1 rounded-md border ${
-                            URGENCY_STYLES[info.urgency]
-                          }`}
-                        >
-                          {info.label}
+                      <div className="px-4 py-2.5 bg-[#F4F1EA] border-b border-[#E5E1D8] flex items-center justify-between">
+                        <span className={`text-xs font-bold uppercase tracking-wider ${group.highlight}`}>
+                          {group.title}
+                        </span>
+                        <span className="font-mono-num text-xs font-semibold text-[#6B6D62]">
+                          {group.items.length}
                         </span>
                       </div>
-                    </div>
-                  );
-                })}
+
+                      <div className="divide-y divide-[#F0ECE4]">
+                        {group.items.map((t) => {
+                          const info = getCountdownInfo(t.dueDate, t.status);
+                          const doneSub = (t.subtasks || []).filter((s) => s.completed).length;
+                          const totalSub = (t.subtasks || []).length;
+
+                          return (
+                            <div
+                              key={t._id}
+                              className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF8F5] transition min-h-[58px]"
+                            >
+                              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleTaskDone(t)}
+                                  aria-label="Mark task done"
+                                  className="w-6 h-6 rounded-lg border-2 border-[#C7C2B6] hover:border-[#2B2D26] bg-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                                />
+
+                                <button
+                                  type="button"
+                                  onClick={() => setTaskModal({ task: t })}
+                                  className="text-left min-w-0 flex-1 py-1 cursor-pointer"
+                                >
+                                  <p className="text-sm font-semibold text-[#2B2D26] truncate">
+                                    {t.title}
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-2.5 mt-0.5 text-[11px] text-[#6B6D62]">
+                                    <span>{info.formattedDue}</span>
+                                    {totalSub > 0 && (
+                                      <span className="font-mono-num">
+                                        {doneSub}/{totalSub} steps
+                                      </span>
+                                    )}
+                                    {t.reminderAt && (
+                                      <span className="inline-flex items-center gap-0.5 text-[#2B2D26] font-medium">
+                                        <Bell className="w-3 h-3" /> Alert
+                                      </span>
+                                    )}
+                                    {t.comments?.length > 0 && (
+                                      <span className="inline-flex items-center gap-0.5">
+                                        <MessageSquare className="w-3 h-3" /> {t.comments.length}
+                                      </span>
+                                    )}
+                                  </div>
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <div className="hidden sm:flex -space-x-1.5">
+                                  {(t.assignees || []).slice(0, 2).map((a) => (
+                                    <div
+                                      key={a._id}
+                                      title={a.name}
+                                      className="w-6 h-6 rounded-full ring-2 ring-white bg-[#2B2D26] text-[#FFF3C4] text-[10px] font-bold flex items-center justify-center"
+                                    >
+                                      {a.name?.[0]?.toUpperCase()}
+                                    </div>
+                                  ))}
+                                </div>
+
+                                <span
+                                  className={`font-mono-num text-[11px] font-bold px-2.5 py-1 rounded-lg border ${
+                                    URGENCY_STYLES[info.urgency]
+                                  }`}
+                                >
+                                  {info.label}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ))}
+              </div>
+            )}
+
+            {/* Collapsible Completed Section (Hick's Law: out of the way until needed) */}
+            {completedTasks.length > 0 && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowCompleted((v) => !v)}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2EFE8] hover:bg-[#E5E1D8] text-xs font-semibold text-[#5C5E54] cursor-pointer"
+                >
+                  {showCompleted
+                    ? `Hide Completed (${completedTasks.length})`
+                    : `Show Completed (${completedTasks.length})`}
+                </button>
+
+                {showCompleted && (
+                  <div className="mt-2.5 bg-white border border-[#E5E1D8] rounded-2xl divide-y divide-[#F0ECE4] overflow-hidden">
+                    {completedTasks.map((t) => (
+                      <div
+                        key={t._id}
+                        className="px-4 py-3 flex items-center justify-between gap-3 min-h-[52px]"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleTaskDone(t)}
+                            className="w-6 h-6 rounded-lg bg-[#2B2D26] border-2 border-[#2B2D26] text-[#FFF3C4] flex items-center justify-center shrink-0 cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setTaskModal({ task: t })}
+                            className="text-left min-w-0 flex-1 cursor-pointer"
+                          >
+                            <p className="text-sm font-medium line-through text-[#6B6D62] truncate">
+                              {t.title}
+                            </p>
+                          </button>
+                        </div>
+                        <span className="font-mono-num text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
+                          Done
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -567,9 +667,17 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E7E5E4] pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-4 h-14">
+      {/* Peak-End Celebratory Toast */}
+      {peakToast && (
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full bg-[#2B2D26] text-[#FFF3C4] text-xs font-semibold shadow-lg flex items-center gap-2 animate-pop-in">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{peakToast}</span>
+        </div>
+      )}
+
+      {/* Mobile Bottom Navigation Bar (Fitts's Law: thumb zone, 4 clear targets) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E5E1D8] pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-4 h-16 px-2 gap-1 items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -578,14 +686,20 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
-                  active ? 'text-[#0F766E]' : 'text-[#78716C]'
+                className={`relative h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                  active
+                    ? 'bg-[#2B2D26] text-[#FFF3C4]'
+                    : 'text-[#6B6D62] hover:text-[#2B2D26]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span>{item.shortLabel}</span>
+                <span>{item.label}</span>
                 {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
-                  <span className="absolute top-1.5 right-1/4 font-mono-num text-[9px] px-1 rounded-full bg-[#0F766E] text-white">
+                  <span
+                    className={`absolute top-1 right-2.5 font-mono-num text-[9px] px-1.5 rounded-full font-bold ${
+                      active ? 'bg-[#FFF3C4] text-[#2B2D26]' : 'bg-[#2B2D26] text-[#FFF3C4]'
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}

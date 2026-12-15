@@ -32,49 +32,49 @@ export default function AuthView({ onAuthSuccess }) {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#F7F5F2]">
+    <div className="min-h-screen grid lg:grid-cols-12 bg-[#FAF8F5] text-[#2B2D26]">
       {/* Left editorial panel */}
-      <div className="lg:col-span-6 flex flex-col justify-between p-8 sm:p-12 lg:p-16 border-b lg:border-b-0 lg:border-r border-[#E7E5E4] bg-[#FAF8F5]">
+      <div className="lg:col-span-6 flex flex-col justify-between p-8 sm:p-12 lg:p-16 border-b lg:border-b-0 lg:border-r border-[#E5E1D8] bg-[#F4F1EA]">
         <div>
           <Logo size={32} />
-          <div className="mt-12 max-w-md">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#0F766E]">
-              Work left · Days remaining · Together
-            </p>
-            <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-[#1C1917] leading-[1.15]">
-              See what work is left, down to the day.
+          <div className="mt-10 max-w-md">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#FFF3C4] border border-[#F3D98B] text-[11px] font-bold uppercase tracking-wider text-[#2B2D26]">
+              Work left · Days · Together
+            </span>
+            <h1 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight text-[#2B2D26] leading-[1.15]">
+              Know what&apos;s left, and finish it together.
             </h1>
-            <p className="mt-4 text-[15px] leading-relaxed text-[#57534E]">
-              Pendlo keeps your deadlines visible, reminds you in-app, via browser push, and in
-              Gmail, and syncs live with your teammates.
+            <p className="mt-4 text-[15px] leading-relaxed text-[#5C5E54]">
+              A calm, fast to-do workspace that counts down every deadline, notifies you in-app,
+              via browser push, and in Gmail, and syncs live with your team.
             </p>
           </div>
         </div>
 
-        <div className="mt-10 grid sm:grid-cols-3 gap-4 pt-8 border-t border-[#E7E5E4]">
+        <div className="mt-10 grid sm:grid-cols-3 gap-4 pt-8 border-t border-[#E5E1D8]">
           <div className="space-y-1.5">
-            <CalendarClock className="w-4 h-4 text-[#0F766E]" />
-            <p className="text-sm font-semibold text-[#1C1917]">Day Countdowns</p>
-            <p className="text-xs text-[#78716C]">Exact days & hours left for every task.</p>
+            <CalendarClock className="w-4 h-4 text-[#2B2D26]" />
+            <p className="text-sm font-semibold">Day Countdowns</p>
+            <p className="text-xs text-[#6B6D62]">Exact days & hours left at a glance.</p>
           </div>
           <div className="space-y-1.5">
-            <Bell className="w-4 h-4 text-[#0F766E]" />
-            <p className="text-sm font-semibold text-[#1C1917]">Push & Gmail</p>
-            <p className="text-xs text-[#78716C]">Scheduled reminders before work slips.</p>
+            <Bell className="w-4 h-4 text-[#2B2D26]" />
+            <p className="text-sm font-semibold">Push & Gmail</p>
+            <p className="text-xs text-[#6B6D62]">Timely reminders before work slips.</p>
           </div>
           <div className="space-y-1.5">
-            <Users className="w-4 h-4 text-[#0F766E]" />
-            <p className="text-sm font-semibold text-[#1C1917]">Team Together</p>
-            <p className="text-xs text-[#78716C]">Shared spaces with real-time updates.</p>
+            <Users className="w-4 h-4 text-[#2B2D26]" />
+            <p className="text-sm font-semibold">Team Together</p>
+            <p className="text-xs text-[#6B6D62]">Shared lists with instant live sync.</p>
           </div>
         </div>
       </div>
 
       {/* Right form panel */}
       <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md bg-white border border-[#E7E5E4] rounded-2xl p-7 sm:p-9 shadow-[0_2px_12px_rgba(28,25,23,0.04)]">
+        <div className="w-full max-w-md bg-white border border-[#E5E1D8] rounded-2xl p-7 sm:p-9 shadow-[0_2px_16px_rgba(43,45,38,0.05)]">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold tracking-tight text-[#1C1917]">
+            <h2 className="text-xl font-bold tracking-tight text-[#2B2D26]">
               {mode === 'login' ? 'Sign in to Pendlo' : 'Create your account'}
             </h2>
             <button
@@ -83,14 +83,14 @@ export default function AuthView({ onAuthSuccess }) {
                 setMode(mode === 'login' ? 'register' : 'login');
                 setError('');
               }}
-              className="text-xs font-semibold text-[#0F766E] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#2B2D26] underline decoration-[#F3D98B] decoration-2 underline-offset-4 cursor-pointer"
             >
-              {mode === 'login' ? 'Need an account?' : 'Have an account?'}
+              {mode === 'login' ? 'New here? Sign up' : 'Already have an account?'}
             </button>
           </div>
 
           {error && (
-            <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-xs font-medium text-[#BE123C]">
+            <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
               {error}
             </div>
           )}
@@ -98,7 +98,7 @@ export default function AuthView({ onAuthSuccess }) {
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (
               <div>
-                <label className="block text-xs font-semibold text-[#57534E] mb-1.5">
+                <label className="block text-xs font-semibold text-[#5C5E54] mb-1.5">
                   Full name
                 </label>
                 <input
@@ -107,13 +107,13 @@ export default function AuthView({ onAuthSuccess }) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nabraj Mahatara"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#FAF8F5] border border-[#E7E5E4] rounded-lg focus:outline-none focus:border-[#0F766E] focus:bg-white transition"
+                  className="w-full px-3.5 py-3 text-sm bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26] focus:bg-white transition"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-[#57534E] mb-1.5">
+              <label className="block text-xs font-semibold text-[#5C5E54] mb-1.5">
                 Email address
               </label>
               <input
@@ -122,12 +122,12 @@ export default function AuthView({ onAuthSuccess }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@gmail.com"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAF8F5] border border-[#E7E5E4] rounded-lg focus:outline-none focus:border-[#0F766E] focus:bg-white transition"
+                className="w-full px-3.5 py-3 text-sm bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26] focus:bg-white transition"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#57534E] mb-1.5">
+              <label className="block text-xs font-semibold text-[#5C5E54] mb-1.5">
                 Password
               </label>
               <input
@@ -137,21 +137,21 @@ export default function AuthView({ onAuthSuccess }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAF8F5] border border-[#E7E5E4] rounded-lg focus:outline-none focus:border-[#0F766E] focus:bg-white transition"
+                className="w-full px-3.5 py-3 text-sm bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26] focus:bg-white transition"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 text-white text-sm font-semibold py-2.5 px-4 rounded-lg transition cursor-pointer"
+              className="w-full mt-2 min-h-[46px] inline-flex items-center justify-center gap-2 bg-[#2B2D26] hover:bg-[#3B3E35] disabled:opacity-60 text-[#FAF8F5] text-sm font-semibold py-3 px-4 rounded-xl transition cursor-pointer"
             >
               {loading
                 ? 'Please wait...'
                 : mode === 'login'
                 ? 'Sign in'
                 : 'Create workspace'}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 text-[#FFF3C4]" />
             </button>
           </form>
         </div>

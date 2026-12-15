@@ -9,17 +9,17 @@ export default function Logo({ size = 28 }) {
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <rect width="32" height="32" rx="8" fill="#0F766E" />
+        <rect width="32" height="32" rx="9" fill="#2B2D26" />
         <path
-          d="M16 6V16.5L21.5 21.5"
-          stroke="#F7F5F2"
+          d="M16 6.5V16.5L21.5 21"
+          stroke="#FAF8F5"
           strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="16" cy="23.5" r="2.2" fill="#99F6E4" />
+        <circle cx="16" cy="23.5" r="2.3" fill="#FFF3C4" />
       </svg>
-      <span className="text-[18px] font-bold tracking-tight text-[#1C1917]">
+      <span className="text-[18px] font-bold tracking-tight text-[#2B2D26]">
         Pendlo
       </span>
     </div>
