@@ -319,9 +319,9 @@ export default function App() {
     <div className="min-h-screen surface-canvas flex flex-col">
       {/* Level 1 Header */}
       <header className="sticky top-0 z-30 surface-nav border-b backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <Logo size={28} />
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 md:flex-initial">
+            <Logo size={28} compactOnMobile />
             <select
               value={activeWorkspace?._id || ''}
               onChange={(e) => {
@@ -332,7 +332,7 @@ export default function App() {
                 }
               }}
               aria-label="Select workspace"
-              className="min-h-[38px] max-w-[140px] sm:max-w-[200px] truncate text-xs font-semibold surface-card border rounded-xl px-3 py-1.5 text-ink focus:outline-none cursor-pointer"
+              className="min-h-[38px] min-w-0 w-full max-w-[165px] sm:max-w-[200px] truncate text-xs font-semibold surface-card border rounded-xl px-2.5 sm:px-3 py-1.5 text-ink focus:outline-none cursor-pointer"
             >
               {workspaces.map((ws) => (
                 <option key={ws._id} value={ws._id}>
@@ -371,12 +371,12 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {installPrompt && (
               <button
                 type="button"
                 onClick={handleInstallPwa}
-                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl badge-butter border text-xs font-bold cursor-pointer"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl badge-butter border text-xs font-bold cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Install</span>
@@ -401,7 +401,7 @@ export default function App() {
               type="button"
               onClick={() => setAccountModal(true)}
               title="Account Details"
-              className="min-h-[38px] inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full surface-card border hover:opacity-90 transition cursor-pointer"
+              className="min-h-[38px] inline-flex items-center gap-2 p-1 sm:pl-1.5 sm:pr-3 rounded-full surface-card border hover:opacity-90 transition cursor-pointer"
             >
               <span className="w-7 h-7 rounded-full text-xs font-bold btn-primary flex items-center justify-center shrink-0">
                 {user.name?.[0]?.toUpperCase()}
@@ -415,7 +415,7 @@ export default function App() {
               type="button"
               onClick={handleLogout}
               title="Sign out"
-              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl text-subtle hover:text-[#B91C1C] cursor-pointer"
+              className="hidden sm:inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl text-subtle hover:text-[#B91C1C] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>

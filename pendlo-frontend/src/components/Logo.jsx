@@ -1,6 +1,6 @@
-export default function Logo({ size = 28 }) {
+export default function Logo({ size = 28, compactOnMobile = false }) {
   return (
-    <div className="inline-flex items-center gap-2.5 select-none">
+    <div className="inline-flex items-center gap-2.5 select-none shrink-0">
       <svg
         width={size}
         height={size}
@@ -19,7 +19,11 @@ export default function Logo({ size = 28 }) {
         />
         <circle cx="16" cy="23.5" r="2.3" fill="#FFF3C4" />
       </svg>
-      <span className="text-[18px] font-bold tracking-tight text-ink">
+      <span
+        className={`text-[18px] font-bold tracking-tight text-ink ${
+          compactOnMobile ? 'hidden sm:inline' : ''
+        }`}
+      >
         Pendlo
       </span>
     </div>
