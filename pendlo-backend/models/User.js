@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema(
       pushEnabled: { type: Boolean, default: true },
       dailyDigestHour: { type: Number, default: 9 },
     },
+    resetPasswordTokenHash: { type: String, default: null },
+    resetPasswordExpiresAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
