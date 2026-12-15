@@ -154,7 +154,7 @@ export default function AuthView({ onAuthSuccess }) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Nabraj Mahatara"
+                  placeholder="Alex Rivera"
                   className="w-full min-h-[44px] px-3.5 py-3 text-sm surface-input border rounded-xl focus:outline-none transition"
                 />
               </div>
