@@ -8,13 +8,16 @@ import {
   ListTodo,
   LogOut,
   MessageSquare,
+  Moon,
   Plus,
   Sparkles,
+  Sun,
   Users,
 } from 'lucide-react';
 import { API_BASE, apiRequest, getToken, setToken } from './api/client';
 import { getCountdownInfo } from './utils/countdown';
 import { registerServiceWorker } from './utils/push';
+import { applyTheme, getInitialTheme } from './utils/theme';
 import Logo from './components/Logo';
 import AuthView from './components/AuthView';
 import TaskModal from './components/TaskModal';
@@ -24,15 +27,16 @@ import TeamView from './components/TeamView';
 import NotificationsView from './components/NotificationsView';
 
 const URGENCY_STYLES = {
-  overdue: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
-  today: 'bg-[#FFF3C4] text-[#2B2D26] border-[#F3D98B]',
-  soon: 'bg-[#F4F1EA] text-[#2B2D26] border-[#E5E1D8]',
-  later: 'bg-[#FAF8F5] text-[#5C5E54] border-[#E5E1D8]',
-  none: 'bg-[#FAF8F5] text-[#6B6D62] border-[#E5E1D8]',
-  done: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+  overdue: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] dark:bg-[#3B1818] dark:text-[#FCA5A5] dark:border-[#7F1D1D]',
+  today: 'badge-butter border',
+  soon: 'surface-nav text-ink border-line border',
+  later: 'surface-input text-muted border-line border',
+  none: 'surface-input text-subtle border-line border',
+  done: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0] dark:bg-[#142D22] dark:text-[#6EE7B7] dark:border-[#065F46]',
 };
 
 export default function App() {
+  const [theme, setTheme] = useState(getInitialTheme);
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
   const [workspaces, setWorkspaces] = useState([]);
@@ -42,18 +46,25 @@ export default function App() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [channels, setChannels] = useState({});
 
-  const [activeTab, setActiveTab] = useState('todo'); // todo | timeline | team | notifications
+  const [activeTab, setActiveTab] = useState('todo');
   const [showCompleted, setShowCompleted] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [peakToast, setPeakToast] = useState('');
 
-  // Quick-Add state (Doherty + Fitts)
   const [quickTitle, setQuickTitle] = useState('');
   const [quickDue, setQuickDue] = useState('');
   const [quickRemind, setQuickRemind] = useState(true);
 
   const [taskModal, setTaskModal] = useState(null);
   const [workspaceModal, setWorkspaceModal] = useState(null);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }
 
   const activeWorkspace = useMemo(
     () => workspaces.find((w) => w._id === activeWorkspaceId) || workspaces[0] || null,
@@ -151,7 +162,6 @@ export default function App() {
     return () => socket.disconnect();
   }, [user, activeWorkspace?._id]);
 
-  // Goal-Gradient & Miller's Law grouping
   const { totalCount, doneCount, leftCount, progressPct, groups, completedTasks } = useMemo(() => {
     const overdue = [];
     const today = [];
@@ -182,10 +192,10 @@ export default function App() {
       leftCount: left,
       progressPct: pct,
       groups: [
-        { id: 'overdue', title: 'Overdue', items: overdue, highlight: 'text-[#B91C1C]' },
-        { id: 'today', title: 'Due Today', items: today, highlight: 'text-[#2B2D26]' },
-        { id: 'upcoming', title: 'Next Days', items: upcoming, highlight: 'text-[#5C5E54]' },
-        { id: 'anytime', title: 'Anytime', items: anytime, highlight: 'text-[#6B6D62]' },
+        { id: 'overdue', title: 'Overdue', items: overdue, highlight: 'text-[#B91C1C] dark:text-[#FCA5A5]' },
+        { id: 'today', title: 'Due Today', items: today, highlight: 'text-ink' },
+        { id: 'upcoming', title: 'Next Days', items: upcoming, highlight: 'text-muted' },
+        { id: 'anytime', title: 'Anytime', items: anytime, highlight: 'text-subtle' },
       ],
       completedTasks: done,
     };
@@ -196,7 +206,6 @@ export default function App() {
     setTimeout(() => setPeakToast(''), 2400);
   }
 
-  // Doherty Threshold: instant optimistic add
   async function handleQuickAdd(e) {
     e.preventDefault();
     if (!quickTitle.trim() || !activeWorkspace?._id) return;
@@ -240,7 +249,6 @@ export default function App() {
     }
   }
 
-  // Doherty Threshold + Peak-End: instant toggle + reward toast
   async function toggleTaskDone(task) {
     const nextStatus = task.status === 'done' ? 'todo' : 'done';
     setTasks((prev) =>
@@ -283,7 +291,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] text-sm font-medium text-[#5C5E54]">
+      <div className="min-h-screen flex items-center justify-center surface-canvas text-sm font-medium text-muted">
         Loading Pendlo...
       </div>
     );
@@ -306,9 +314,9 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#2B2D26] flex flex-col">
-      {/* Top Header (Jakob's Law: clean, predictable, spacious) */}
-      <header className="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E5E1D8]">
+    <div className="min-h-screen surface-canvas flex flex-col">
+      {/* Level 1 Header */}
+      <header className="sticky top-0 z-30 surface-nav border-b backdrop-blur-md">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Logo size={28} />
@@ -322,7 +330,7 @@ export default function App() {
                 }
               }}
               aria-label="Select workspace"
-              className="min-h-[38px] max-w-[145px] sm:max-w-[200px] truncate text-xs font-semibold bg-white border border-[#E5E1D8] rounded-xl px-3 py-1.5 text-[#2B2D26] focus:outline-none focus:border-[#2B2D26] cursor-pointer"
+              className="min-h-[38px] max-w-[135px] sm:max-w-[200px] truncate text-xs font-semibold surface-card border rounded-xl px-3 py-1.5 text-ink focus:outline-none cursor-pointer"
             >
               {workspaces.map((ws) => (
                 <option key={ws._id} value={ws._id}>
@@ -338,16 +346,30 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleInstallPwa}
-                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF3C4] border border-[#F3D98B] text-[#2B2D26] text-xs font-bold cursor-pointer"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl badge-butter border text-xs font-bold cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Install App</span>
+                <span className="hidden sm:inline">Install</span>
               </button>
             )}
 
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle dark mode"
+              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl surface-card border text-ink cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-[#FFF3C4]" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
+
             <div
               title={`${user.name} (${user.email})`}
-              className="w-8 h-8 rounded-full text-xs font-bold bg-[#2B2D26] text-[#FFF3C4] flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-full text-xs font-bold btn-primary flex items-center justify-center shrink-0"
             >
               {user.name?.[0]?.toUpperCase()}
             </div>
@@ -356,15 +378,15 @@ export default function App() {
               type="button"
               onClick={handleLogout}
               title="Sign out"
-              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl text-[#6B6D62] hover:text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl text-subtle hover:text-[#B91C1C] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Desktop / Laptop Clear 4-Tab Bar (Fitts's + Hick's Law) */}
-        <div className="hidden md:block border-t border-[#ECE8DF] bg-[#F4F1EA]/70">
+        {/* Desktop / Laptop 4-Tab Bar */}
+        <div className="hidden md:block border-t border-line">
           <div className="max-w-3xl mx-auto px-6 py-2 grid grid-cols-4 gap-2">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -376,20 +398,14 @@ export default function App() {
                   onClick={() => setActiveTab(item.id)}
                   className={`min-h-[42px] flex items-center justify-center gap-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
                     active
-                      ? 'bg-[#2B2D26] text-[#FAF8F5] shadow-sm'
-                      : 'text-[#5C5E54] hover:bg-white hover:text-[#2B2D26]'
+                      ? 'btn-primary shadow-sm'
+                      : 'text-muted hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${active ? 'text-[#FFF3C4]' : ''}`} />
+                  <Icon className="w-4 h-4" />
                   <span>{item.label}</span>
                   {item.badge !== undefined && item.badge !== null && (
-                    <span
-                      className={`font-mono-num text-[11px] px-1.5 py-0.5 rounded-full ${
-                        active
-                          ? 'bg-[#FFF3C4] text-[#2B2D26]'
-                          : 'bg-[#E5E1D8] text-[#2B2D26]'
-                      }`}
-                    >
+                    <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full badge-butter border">
                       {item.badge}
                     </span>
                   )}
@@ -400,39 +416,39 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content (Level 0 canvas -> Level 2 cards) */}
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-12">
         {activeTab === 'todo' && (
           <div className="space-y-5">
-            {/* Goal-Gradient Progress Card */}
-            <div className="bg-white border border-[#E5E1D8] rounded-2xl p-4 sm:p-5">
+            {/* Goal-Gradient Progress Card (Level 2) */}
+            <div className="surface-card border rounded-2xl p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#6B6D62]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-subtle">
                     {activeWorkspace?.name || 'Workspace'} Progress
                   </p>
-                  <p className="text-sm font-semibold text-[#2B2D26] mt-0.5">
+                  <p className="text-sm font-semibold text-ink mt-0.5">
                     {leftCount === 0 && totalCount > 0
                       ? 'All work completed!'
                       : `${leftCount} ${leftCount === 1 ? 'task' : 'tasks'} left to do`}
                   </p>
                 </div>
-                <span className="font-mono-num text-sm font-bold px-3 py-1 rounded-full bg-[#FFF3C4] border border-[#F3D98B] text-[#2B2D26]">
+                <span className="font-mono-num text-sm font-bold px-3 py-1 rounded-full badge-butter border">
                   {doneCount}/{totalCount} · {progressPct}%
                 </span>
               </div>
-              <div className="h-2.5 w-full rounded-full bg-[#F2EFE8] overflow-hidden">
+              <div className="h-2.5 w-full rounded-full surface-nav overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#2B2D26] transition-all duration-300"
+                  className="h-full rounded-full bg-[#2B2D26] dark:bg-[#FFF3C4] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
             </div>
 
-            {/* Quick-Add Bar (Fitts's + Von Restorff) */}
+            {/* Quick-Add Card (Level 2) */}
             <form
               onSubmit={handleQuickAdd}
-              className="bg-white border border-[#E5E1D8] rounded-2xl p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(43,45,38,0.03)] space-y-3"
+              className="surface-card border rounded-2xl p-3.5 sm:p-4 space-y-3"
             >
               <div className="flex gap-2">
                 <input
@@ -440,14 +456,14 @@ export default function App() {
                   value={quickTitle}
                   onChange={(e) => setQuickTitle(e.target.value)}
                   placeholder="What work do you need to finish?"
-                  className="flex-1 min-w-0 min-h-[46px] px-4 py-2.5 text-sm bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26] focus:bg-white"
+                  className="flex-1 min-w-0 min-h-[46px] px-4 py-2.5 text-sm surface-input border rounded-xl focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={!quickTitle.trim()}
-                  className="min-h-[46px] px-5 py-2.5 bg-[#2B2D26] hover:bg-[#3B3E35] disabled:opacity-45 text-[#FAF8F5] text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+                  className="min-h-[46px] px-5 py-2.5 btn-primary disabled:opacity-45 text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-[#FFF3C4]" />
+                  <Plus className="w-4 h-4" />
                   <span>Add</span>
                 </button>
               </div>
@@ -459,16 +475,14 @@ export default function App() {
                     value={quickDue}
                     onChange={(e) => setQuickDue(e.target.value)}
                     aria-label="Due date and time"
-                    className="min-h-[38px] px-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#E5E1D8] rounded-lg focus:outline-none focus:border-[#2B2D26]"
+                    className="min-h-[38px] px-3 py-1.5 text-xs surface-input border rounded-lg focus:outline-none"
                   />
                   {quickDue && (
                     <button
                       type="button"
                       onClick={() => setQuickRemind((r) => !r)}
                       className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
-                        quickRemind
-                          ? 'bg-[#FFF3C4] border-[#F3D98B] text-[#2B2D26]'
-                          : 'bg-[#FAF8F5] border-[#E5E1D8] text-[#6B6D62]'
+                        quickRemind ? 'badge-butter' : 'surface-input text-subtle'
                       }`}
                     >
                       <Bell className="w-3.5 h-3.5" />
@@ -480,7 +494,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setTaskModal({ task: null })}
-                  className="min-h-[38px] px-2.5 text-xs font-semibold text-[#5C5E54] hover:text-[#2B2D26] cursor-pointer"
+                  className="min-h-[38px] px-2.5 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
                 >
                   + Subtasks & Team
                 </button>
@@ -489,12 +503,10 @@ export default function App() {
 
             {/* Miller's Law Chunked Task Groups */}
             {leftCount === 0 ? (
-              <div className="bg-[#FFF3C4]/60 border border-[#F3D98B] rounded-2xl p-8 text-center animate-pop-in">
-                <Sparkles className="w-7 h-7 text-[#2B2D26] mx-auto mb-2" />
-                <p className="text-base font-bold text-[#2B2D26]">
-                  All caught up!
-                </p>
-                <p className="text-xs text-[#5C5E54] mt-1">
+              <div className="badge-butter border rounded-2xl p-8 text-center animate-pop-in">
+                <Sparkles className="w-7 h-7 mx-auto mb-2" />
+                <p className="text-base font-bold">All caught up!</p>
+                <p className="text-xs opacity-80 mt-1">
                   You have zero pending work left here. Add a new task above whenever you&apos;re ready.
                 </p>
               </div>
@@ -505,18 +517,18 @@ export default function App() {
                   .map((group) => (
                     <section
                       key={group.id}
-                      className="bg-white border border-[#E5E1D8] rounded-2xl overflow-hidden"
+                      className="surface-card border rounded-2xl overflow-hidden"
                     >
-                      <div className="px-4 py-2.5 bg-[#F4F1EA] border-b border-[#E5E1D8] flex items-center justify-between">
+                      <div className="px-4 py-2.5 surface-nav border-b flex items-center justify-between">
                         <span className={`text-xs font-bold uppercase tracking-wider ${group.highlight}`}>
                           {group.title}
                         </span>
-                        <span className="font-mono-num text-xs font-semibold text-[#6B6D62]">
+                        <span className="font-mono-num text-xs font-semibold text-subtle">
                           {group.items.length}
                         </span>
                       </div>
 
-                      <div className="divide-y divide-[#F0ECE4]">
+                      <div className="divide-y divide-subtle">
                         {group.items.map((t) => {
                           const info = getCountdownInfo(t.dueDate, t.status);
                           const doneSub = (t.subtasks || []).filter((s) => s.completed).length;
@@ -525,14 +537,14 @@ export default function App() {
                           return (
                             <div
                               key={t._id}
-                              className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF8F5] transition min-h-[58px]"
+                              className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition min-h-[58px]"
                             >
                               <div className="flex items-center gap-3.5 min-w-0 flex-1">
                                 <button
                                   type="button"
                                   onClick={() => toggleTaskDone(t)}
                                   aria-label="Mark task done"
-                                  className="w-6 h-6 rounded-lg border-2 border-[#C7C2B6] hover:border-[#2B2D26] bg-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                                  className="w-6 h-6 rounded-lg border-2 border-[#C7C2B6] dark:border-[#5C5E54] hover:border-[#2B2D26] dark:hover:border-[#FFF3C4] flex items-center justify-center shrink-0 transition cursor-pointer"
                                 />
 
                                 <button
@@ -540,10 +552,10 @@ export default function App() {
                                   onClick={() => setTaskModal({ task: t })}
                                   className="text-left min-w-0 flex-1 py-1 cursor-pointer"
                                 >
-                                  <p className="text-sm font-semibold text-[#2B2D26] truncate">
+                                  <p className="text-sm font-semibold text-ink truncate">
                                     {t.title}
                                   </p>
-                                  <div className="flex flex-wrap items-center gap-2.5 mt-0.5 text-[11px] text-[#6B6D62]">
+                                  <div className="flex flex-wrap items-center gap-2.5 mt-0.5 text-[11px] text-subtle">
                                     <span>{info.formattedDue}</span>
                                     {totalSub > 0 && (
                                       <span className="font-mono-num">
@@ -551,7 +563,7 @@ export default function App() {
                                       </span>
                                     )}
                                     {t.reminderAt && (
-                                      <span className="inline-flex items-center gap-0.5 text-[#2B2D26] font-medium">
+                                      <span className="inline-flex items-center gap-0.5 text-ink font-medium">
                                         <Bell className="w-3 h-3" /> Alert
                                       </span>
                                     )}
@@ -570,7 +582,7 @@ export default function App() {
                                     <div
                                       key={a._id}
                                       title={a.name}
-                                      className="w-6 h-6 rounded-full ring-2 ring-white bg-[#2B2D26] text-[#FFF3C4] text-[10px] font-bold flex items-center justify-center"
+                                      className="w-6 h-6 rounded-full ring-2 ring-white dark:ring-[#23251F] btn-primary text-[10px] font-bold flex items-center justify-center"
                                     >
                                       {a.name?.[0]?.toUpperCase()}
                                     </div>
@@ -578,7 +590,7 @@ export default function App() {
                                 </div>
 
                                 <span
-                                  className={`font-mono-num text-[11px] font-bold px-2.5 py-1 rounded-lg border ${
+                                  className={`font-mono-num text-[11px] font-bold px-2.5 py-1 rounded-lg ${
                                     URGENCY_STYLES[info.urgency]
                                   }`}
                                 >
@@ -594,13 +606,12 @@ export default function App() {
               </div>
             )}
 
-            {/* Collapsible Completed Section (Hick's Law: out of the way until needed) */}
             {completedTasks.length > 0 && (
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => setShowCompleted((v) => !v)}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2EFE8] hover:bg-[#E5E1D8] text-xs font-semibold text-[#5C5E54] cursor-pointer"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl surface-nav border text-xs font-semibold text-muted cursor-pointer"
                 >
                   {showCompleted
                     ? `Hide Completed (${completedTasks.length})`
@@ -608,7 +619,7 @@ export default function App() {
                 </button>
 
                 {showCompleted && (
-                  <div className="mt-2.5 bg-white border border-[#E5E1D8] rounded-2xl divide-y divide-[#F0ECE4] overflow-hidden">
+                  <div className="mt-2.5 surface-card border rounded-2xl divide-y divide-subtle overflow-hidden">
                     {completedTasks.map((t) => (
                       <div
                         key={t._id}
@@ -618,7 +629,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => toggleTaskDone(t)}
-                            className="w-6 h-6 rounded-lg bg-[#2B2D26] border-2 border-[#2B2D26] text-[#FFF3C4] flex items-center justify-center shrink-0 cursor-pointer"
+                            className="w-6 h-6 rounded-lg btn-primary flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
@@ -627,12 +638,12 @@ export default function App() {
                             onClick={() => setTaskModal({ task: t })}
                             className="text-left min-w-0 flex-1 cursor-pointer"
                           >
-                            <p className="text-sm font-medium line-through text-[#6B6D62] truncate">
+                            <p className="text-sm font-medium line-through text-subtle truncate">
                               {t.title}
                             </p>
                           </button>
                         </div>
-                        <span className="font-mono-num text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
+                        <span className={`font-mono-num text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${URGENCY_STYLES.done}`}>
                           Done
                         </span>
                       </div>
@@ -667,16 +678,16 @@ export default function App() {
         )}
       </main>
 
-      {/* Peak-End Celebratory Toast */}
+      {/* Level 3 Popup Toast */}
       {peakToast && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full bg-[#2B2D26] text-[#FFF3C4] text-xs font-semibold shadow-lg flex items-center gap-2 animate-pop-in">
-          <Sparkles className="w-3.5 h-3.5" />
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full surface-popup border text-ink text-xs font-semibold shadow-xl flex items-center gap-2 animate-pop-in">
+          <Sparkles className="w-3.5 h-3.5 text-[#D97706] dark:text-[#FFF3C4]" />
           <span>{peakToast}</span>
         </div>
       )}
 
-      {/* Mobile Bottom Navigation Bar (Fitts's Law: thumb zone, 4 clear targets) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E5E1D8] pb-[env(safe-area-inset-bottom)]">
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 surface-nav border-t backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-4 h-16 px-2 gap-1 items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -687,19 +698,13 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`relative h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                  active
-                    ? 'bg-[#2B2D26] text-[#FFF3C4]'
-                    : 'text-[#6B6D62] hover:text-[#2B2D26]'
+                  active ? 'btn-primary' : 'text-subtle'
                 }`}
               >
                 <Icon className="w-4 h-4" />
                 <span>{item.label}</span>
                 {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
-                  <span
-                    className={`absolute top-1 right-2.5 font-mono-num text-[9px] px-1.5 rounded-full font-bold ${
-                      active ? 'bg-[#FFF3C4] text-[#2B2D26]' : 'bg-[#2B2D26] text-[#FFF3C4]'
-                    }`}
-                  >
+                  <span className="absolute top-1 right-2.5 font-mono-num text-[9px] px-1.5 rounded-full font-bold badge-butter border">
                     {item.badge}
                   </span>
                 )}
@@ -709,7 +714,7 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Modals */}
+      {/* Level 3 Popups / Modals */}
       {taskModal && activeWorkspace && (
         <TaskModal
           task={taskModal.task}

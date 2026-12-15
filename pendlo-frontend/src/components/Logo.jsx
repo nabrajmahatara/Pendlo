@@ -19,7 +19,7 @@ export default function Logo({ size = 28 }) {
         />
         <circle cx="16" cy="23.5" r="2.3" fill="#FFF3C4" />
       </svg>
-      <span className="text-[18px] font-bold tracking-tight text-[#2B2D26]">
+      <span className="text-[18px] font-bold tracking-tight text-ink">
         Pendlo
       </span>
     </div>

@@ -35,9 +35,9 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-md bg-white border border-[#E5E1D8] rounded-2xl shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E1D8] bg-[#FAF8F5]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+      <div className="w-full max-w-md surface-popup border rounded-2xl shadow-2xl overflow-hidden animate-pop-in">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <div className="flex gap-4">
             <button
               type="button"
@@ -47,8 +47,8 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
               }}
               className={`text-sm font-semibold pb-1 border-b-2 cursor-pointer ${
                 mode === 'create'
-                  ? 'border-[#2B2D26] text-[#2B2D26]'
-                  : 'border-transparent text-[#6B6D62]'
+                  ? 'border-[#2B2D26] dark:border-[#FFF3C4] text-ink'
+                  : 'border-transparent text-subtle'
               }`}
             >
               Create Team
@@ -61,8 +61,8 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
               }}
               className={`text-sm font-semibold pb-1 border-b-2 cursor-pointer ${
                 mode === 'join'
-                  ? 'border-[#2B2D26] text-[#2B2D26]'
-                  : 'border-transparent text-[#6B6D62]'
+                  ? 'border-[#2B2D26] dark:border-[#FFF3C4] text-ink'
+                  : 'border-transparent text-subtle'
               }`}
             >
               Join with Code
@@ -71,7 +71,7 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-[#6B6D62] hover:bg-[#F2EFE8] cursor-pointer"
+            className="p-2 rounded-lg text-subtle hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -79,7 +79,7 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#B91C1C]">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] dark:bg-[#3B1818] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-medium text-[#B91C1C] dark:text-[#FCA5A5]">
               {error}
             </div>
           )}
@@ -87,7 +87,7 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
           {mode === 'create' ? (
             <>
               <div>
-                <label className="block text-xs font-semibold text-[#5C5E54] mb-1.5">
+                <label className="block text-xs font-semibold text-muted mb-1.5">
                   Team / Project Name
                 </label>
                 <input
@@ -96,11 +96,11 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Launch Squad"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm surface-input border rounded-xl focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#5C5E54] mb-1.5">
+                <label className="block text-xs font-semibold text-muted mb-1.5">
                   Description (optional)
                 </label>
                 <input
@@ -108,13 +108,13 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Shared sprint deadlines & reminders"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm surface-input border rounded-xl focus:outline-none"
                 />
               </div>
             </>
           ) : (
             <div>
-              <label className="block text-xs font-semibold text-[#5C5E54] mb-1.5">
+              <label className="block text-xs font-semibold text-muted mb-1.5">
                 Teammate Invite Code
               </label>
               <input
@@ -123,7 +123,7 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                 placeholder="PND-XXXXXX"
-                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono-num uppercase bg-[#FAF8F5] border border-[#E5E1D8] rounded-xl focus:outline-none focus:border-[#2B2D26]"
+                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono-num uppercase surface-input border rounded-xl focus:outline-none"
               />
             </div>
           )}
@@ -132,14 +132,14 @@ export default function WorkspaceModal({ initialMode = 'create', onClose, onWork
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#5C5E54] hover:bg-[#FAF8F5] rounded-xl cursor-pointer"
+              className="min-h-[42px] px-4 py-2 text-xs font-semibold text-muted rounded-xl cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[42px] px-5 py-2 text-xs font-semibold bg-[#2B2D26] hover:bg-[#3B3E35] text-[#FAF8F5] rounded-xl cursor-pointer"
+              className="min-h-[42px] px-5 py-2 text-xs font-semibold btn-primary rounded-xl cursor-pointer"
             >
               {loading ? 'Working...' : mode === 'create' ? 'Create Space' : 'Join Space'}
             </button>

@@ -100,7 +100,23 @@ to-do/
 
 ---
 
-## 4. MongoDB Data Model Plan
+## 4. Design System & Dark Mode Elevation Logic
+
+### Palette
+- **Light Mode:** Alabaster (`#FAF8F5`) canvas, `#FFFFFF` cards, Black Olive (`#2B2D26`) primary ink & CTAs, Butter Light (`#FFF3C4`) focal highlights.
+- **Dark Mode (Elevation = Lighter in Front):**
+  - **Level 0 — App Background (Darkest):** `#121310`
+  - **Level 1 — Header / Nav / Grouped Headers:** `#1A1B17`
+  - **Level 2 — Cards & Task Containers (Lighter):** `#23251F`
+  - **Level 3 — Popups, Modals & Toasts (Lightest):** `#2E3129`
+  - **Ink & Highlights:** Alabaster (`#FAF8F5`) primary text, `#B8B8AC` secondary text, Butter Light (`#FFF3C4`) accents & active badges.
+
+### UX Laws Applied
+- Jakob's Law, Hick's Law, Fitts's Law, Von Restorff Effect, Doherty Threshold, Miller's Law, Goal-Gradient Effect, Aesthetic-Usability Effect, and Peak-End Rule.
+
+---
+
+## 5. MongoDB Data Model Plan
 
 - **User:** `name`, `email`, `passwordHash`, `avatar`, `notificationPrefs` (`emailEnabled`, `pushEnabled`, `dailyDigestTime`), `createdAt`
 - **Workspace:** `name`, `ownerId`, `members` (`[{ userId, role: 'owner'|'admin'|'member' }]`), `inviteCode`, `createdAt`
