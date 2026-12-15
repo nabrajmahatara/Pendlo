@@ -55,3 +55,32 @@ npm run dev:frontend
 ```
 
 Open `http://localhost:5173`.
+
+---
+
+## 5. Deploying to Production (Render + Vercel)
+
+### A. Backend on Render (`pendlo-backend`)
+1. Go to [Render Dashboard](https://dashboard.render.com/) → **New +** → **Web Service** (or **Blueprint** using `render.yaml`).
+2. Connect `https://github.com/nabrajmahatara/Pendlo.git`.
+3. Set:
+   - **Root Directory:** `pendlo-backend`
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+4. Add **Environment Variables**:
+   - `MONGODB_URI` — your MongoDB Atlas URI
+   - `JWT_SECRET` — a strong random secret
+   - `CLIENT_URL` — your Vercel URL (e.g. `https://pendlo.vercel.app`, comma-separated if multiple)
+   - `GMAIL_USER` — your Gmail address
+   - `GMAIL_APP_PASSWORD` — your 16-char Gmail App Password
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
+5. Deploy and copy your Render URL (e.g. `https://pendlo-backend.onrender.com`).
+
+### B. Frontend on Vercel (`pendlo-frontend`)
+1. Go to [Vercel Dashboard](https://vercel.com/new) → import `nabrajmahatara/Pendlo`.
+2. Set **Root Directory** to `pendlo-frontend` (Framework Preset: **Vite**).
+3. Add **Environment Variables**:
+   - `VITE_API_URL` — your Render backend URL (`https://pendlo-backend.onrender.com`)
+   - `VITE_VAPID_PUBLIC_KEY` — same `VAPID_PUBLIC_KEY` as backend
+4. Deploy! Then copy your live Vercel URL back into Render's `CLIENT_URL` variable so CORS & Socket.io allow it.
