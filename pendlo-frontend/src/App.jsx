@@ -25,6 +25,7 @@ import WorkspaceModal from './components/WorkspaceModal';
 import TimelineView from './components/TimelineView';
 import TeamView from './components/TeamView';
 import NotificationsView from './components/NotificationsView';
+import AccountModal from './components/AccountModal';
 
 const URGENCY_STYLES = {
   overdue: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] dark:bg-[#3B1818] dark:text-[#FCA5A5] dark:border-[#7F1D1D]',
@@ -57,6 +58,7 @@ export default function App() {
 
   const [taskModal, setTaskModal] = useState(null);
   const [workspaceModal, setWorkspaceModal] = useState(null);
+  const [accountModal, setAccountModal] = useState(false);
 
   useEffect(() => {
     applyTheme(theme);
@@ -395,12 +397,19 @@ export default function App() {
               )}
             </button>
 
-            <div
-              title={`${user.name} (${user.email})`}
-              className="w-8 h-8 rounded-full text-xs font-bold btn-primary flex items-center justify-center shrink-0"
+            <button
+              type="button"
+              onClick={() => setAccountModal(true)}
+              title="Account Details"
+              className="min-h-[38px] inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full surface-card border hover:opacity-90 transition cursor-pointer"
             >
-              {user.name?.[0]?.toUpperCase()}
-            </div>
+              <span className="w-7 h-7 rounded-full text-xs font-bold btn-primary flex items-center justify-center shrink-0">
+                {user.name?.[0]?.toUpperCase()}
+              </span>
+              <span className="hidden sm:inline text-xs font-semibold text-ink max-w-[110px] truncate">
+                {user.name?.split(' ')[0]}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -809,6 +818,18 @@ export default function App() {
             );
             setActiveWorkspaceId(ws._id);
           }}
+        />
+      )}
+
+      {accountModal && (
+        <AccountModal
+          user={user}
+          onUserUpdated={setUser}
+          onLogout={() => {
+            setAccountModal(false);
+            handleLogout();
+          }}
+          onClose={() => setAccountModal(false)}
         />
       )}
     </div>
