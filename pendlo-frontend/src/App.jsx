@@ -317,7 +317,7 @@ export default function App() {
     <div className="min-h-screen surface-canvas flex flex-col">
       {/* Level 1 Header */}
       <header className="sticky top-0 z-30 surface-nav border-b backdrop-blur-md">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Logo size={28} />
             <select
@@ -330,7 +330,7 @@ export default function App() {
                 }
               }}
               aria-label="Select workspace"
-              className="min-h-[38px] max-w-[135px] sm:max-w-[200px] truncate text-xs font-semibold surface-card border rounded-xl px-3 py-1.5 text-ink focus:outline-none cursor-pointer"
+              className="min-h-[38px] max-w-[140px] sm:max-w-[200px] truncate text-xs font-semibold surface-card border rounded-xl px-3 py-1.5 text-ink focus:outline-none cursor-pointer"
             >
               {workspaces.map((ws) => (
                 <option key={ws._id} value={ws._id}>
@@ -340,6 +340,34 @@ export default function App() {
               <option value="__new__">+ New / Join Team</option>
             </select>
           </div>
+
+          {/* Desktop / Laptop Inline 4-Tab Bar */}
+          <nav className="hidden md:flex items-center gap-1.5 surface-card border p-1 rounded-xl">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`min-h-[36px] px-3.5 flex items-center justify-center gap-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? 'btn-primary shadow-sm'
+                      : 'text-muted hover:bg-black/5 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && item.badge !== null && (
+                    <span className="font-mono-num text-[10px] px-1.5 py-0.2 rounded-full badge-butter border">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
           <div className="flex items-center gap-2">
             {installPrompt && (
@@ -384,274 +412,310 @@ export default function App() {
             </button>
           </div>
         </div>
-
-        {/* Desktop / Laptop 4-Tab Bar */}
-        <div className="hidden md:block border-t border-line">
-          <div className="max-w-3xl mx-auto px-6 py-2 grid grid-cols-4 gap-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`min-h-[42px] flex items-center justify-center gap-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                    active
-                      ? 'btn-primary shadow-sm'
-                      : 'text-muted hover:bg-black/5 dark:hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
-                  {item.badge !== undefined && item.badge !== null && (
-                    <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full badge-butter border">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </header>
 
-      {/* Main Content (Level 0 canvas -> Level 2 cards) */}
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-12">
+      {/* Main Content (Full-width responsive container for phones, laptops & PCs) */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 md:pb-12">
         {activeTab === 'todo' && (
-          <div className="space-y-5">
-            {/* Goal-Gradient Progress Card (Level 2) */}
-            <div className="surface-card border rounded-2xl p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-subtle">
-                    {activeWorkspace?.name || 'Workspace'} Progress
-                  </p>
-                  <p className="text-sm font-semibold text-ink mt-0.5">
-                    {leftCount === 0 && totalCount > 0
-                      ? 'All work completed!'
-                      : `${leftCount} ${leftCount === 1 ? 'task' : 'tasks'} left to do`}
-                  </p>
-                </div>
-                <span className="font-mono-num text-sm font-bold px-3 py-1 rounded-full badge-butter border">
-                  {doneCount}/{totalCount} · {progressPct}%
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full surface-nav overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#2B2D26] dark:bg-[#FFF3C4] transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Quick-Add Card (Level 2) */}
-            <form
-              onSubmit={handleQuickAdd}
-              className="surface-card border rounded-2xl p-3.5 sm:p-4 space-y-3"
-            >
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={quickTitle}
-                  onChange={(e) => setQuickTitle(e.target.value)}
-                  placeholder="What work do you need to finish?"
-                  className="flex-1 min-w-0 min-h-[46px] px-4 py-2.5 text-sm surface-input border rounded-xl focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!quickTitle.trim()}
-                  className="min-h-[46px] px-5 py-2.5 btn-primary disabled:opacity-45 text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            {/* Left / Primary Work Column */}
+            <div className="lg:col-span-8 space-y-5">
+              {/* Quick-Add Card */}
+              <form
+                onSubmit={handleQuickAdd}
+                className="surface-card border rounded-2xl p-3.5 sm:p-4 space-y-3"
+              >
+                <div className="flex gap-2">
                   <input
-                    type="datetime-local"
-                    value={quickDue}
-                    onChange={(e) => setQuickDue(e.target.value)}
-                    aria-label="Due date and time"
-                    className="min-h-[38px] px-3 py-1.5 text-xs surface-input border rounded-lg focus:outline-none"
+                    type="text"
+                    value={quickTitle}
+                    onChange={(e) => setQuickTitle(e.target.value)}
+                    placeholder="What work do you need to finish?"
+                    className="flex-1 min-w-0 min-h-[46px] px-4 py-2.5 text-sm surface-input border rounded-xl focus:outline-none"
                   />
-                  {quickDue && (
-                    <button
-                      type="button"
-                      onClick={() => setQuickRemind((r) => !r)}
-                      className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
-                        quickRemind ? 'badge-butter' : 'surface-input text-subtle'
-                      }`}
-                    >
-                      <Bell className="w-3.5 h-3.5" />
-                      {quickRemind ? 'Remind 1h before' : 'No reminder'}
-                    </button>
-                  )}
+                  <button
+                    type="submit"
+                    disabled={!quickTitle.trim()}
+                    className="min-h-[46px] px-5 py-2.5 btn-primary disabled:opacity-45 text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add</span>
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setTaskModal({ task: null })}
-                  className="min-h-[38px] px-2.5 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
-                >
-                  + Subtasks & Team
-                </button>
-              </div>
-            </form>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="datetime-local"
+                      value={quickDue}
+                      onChange={(e) => setQuickDue(e.target.value)}
+                      aria-label="Due date and time"
+                      className="min-h-[38px] px-3 py-1.5 text-xs surface-input border rounded-lg focus:outline-none"
+                    />
+                    {quickDue && (
+                      <button
+                        type="button"
+                        onClick={() => setQuickRemind((r) => !r)}
+                        className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
+                          quickRemind ? 'badge-butter' : 'surface-input text-subtle'
+                        }`}
+                      >
+                        <Bell className="w-3.5 h-3.5" />
+                        {quickRemind ? 'Remind 1h before' : 'No reminder'}
+                      </button>
+                    )}
+                  </div>
 
-            {/* Miller's Law Chunked Task Groups */}
-            {leftCount === 0 ? (
-              <div className="badge-butter border rounded-2xl p-8 text-center animate-pop-in">
-                <Sparkles className="w-7 h-7 mx-auto mb-2" />
-                <p className="text-base font-bold">All caught up!</p>
-                <p className="text-xs opacity-80 mt-1">
-                  You have zero pending work left here. Add a new task above whenever you&apos;re ready.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {groups
-                  .filter((g) => g.items.length > 0)
-                  .map((group) => (
-                    <section
-                      key={group.id}
-                      className="surface-card border rounded-2xl overflow-hidden"
-                    >
-                      <div className="px-4 py-2.5 surface-nav border-b flex items-center justify-between">
-                        <span className={`text-xs font-bold uppercase tracking-wider ${group.highlight}`}>
-                          {group.title}
-                        </span>
-                        <span className="font-mono-num text-xs font-semibold text-subtle">
-                          {group.items.length}
-                        </span>
-                      </div>
+                  <button
+                    type="button"
+                    onClick={() => setTaskModal({ task: null })}
+                    className="min-h-[38px] px-2.5 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+                  >
+                    + Subtasks & Team
+                  </button>
+                </div>
+              </form>
 
-                      <div className="divide-y divide-subtle">
-                        {group.items.map((t) => {
-                          const info = getCountdownInfo(t.dueDate, t.status);
-                          const doneSub = (t.subtasks || []).filter((s) => s.completed).length;
-                          const totalSub = (t.subtasks || []).length;
+              {/* Miller's Law Chunked Task Groups */}
+              {leftCount === 0 ? (
+                <div className="surface-card border rounded-2xl p-8 text-center animate-pop-in">
+                  <div className="w-11 h-11 rounded-2xl badge-butter border flex items-center justify-center mx-auto mb-3">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <p className="text-base font-bold text-ink">All caught up!</p>
+                  <p className="text-xs text-subtle mt-1">
+                    You have zero pending work left here. Add a new task above whenever you&apos;re ready.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {groups
+                    .filter((g) => g.items.length > 0)
+                    .map((group) => (
+                      <section
+                        key={group.id}
+                        className="surface-card border rounded-2xl overflow-hidden"
+                      >
+                        <div className="px-4 py-2.5 surface-nav border-b flex items-center justify-between">
+                          <span className={`text-xs font-bold uppercase tracking-wider ${group.highlight}`}>
+                            {group.title}
+                          </span>
+                          <span className="font-mono-num text-xs font-semibold text-subtle">
+                            {group.items.length}
+                          </span>
+                        </div>
 
-                          return (
-                            <div
-                              key={t._id}
-                              className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition min-h-[58px]"
-                            >
-                              <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleTaskDone(t)}
-                                  aria-label="Mark task done"
-                                  className="w-6 h-6 rounded-lg border-2 border-[#C7C2B6] dark:border-[#5C5E54] hover:border-[#2B2D26] dark:hover:border-[#FFF3C4] flex items-center justify-center shrink-0 transition cursor-pointer"
-                                />
+                        <div className="divide-y divide-subtle">
+                          {group.items.map((t) => {
+                            const info = getCountdownInfo(t.dueDate, t.status);
+                            const doneSub = (t.subtasks || []).filter((s) => s.completed).length;
+                            const totalSub = (t.subtasks || []).length;
 
-                                <button
-                                  type="button"
-                                  onClick={() => setTaskModal({ task: t })}
-                                  className="text-left min-w-0 flex-1 py-1 cursor-pointer"
-                                >
-                                  <p className="text-sm font-semibold text-ink truncate">
-                                    {t.title}
-                                  </p>
-                                  <div className="flex flex-wrap items-center gap-2.5 mt-0.5 text-[11px] text-subtle">
-                                    <span>{info.formattedDue}</span>
-                                    {totalSub > 0 && (
-                                      <span className="font-mono-num">
-                                        {doneSub}/{totalSub} steps
-                                      </span>
-                                    )}
-                                    {t.reminderAt && (
-                                      <span className="inline-flex items-center gap-0.5 text-ink font-medium">
-                                        <Bell className="w-3 h-3" /> Alert
-                                      </span>
-                                    )}
-                                    {t.comments?.length > 0 && (
-                                      <span className="inline-flex items-center gap-0.5">
-                                        <MessageSquare className="w-3 h-3" /> {t.comments.length}
-                                      </span>
-                                    )}
-                                  </div>
-                                </button>
-                              </div>
+                            return (
+                              <div
+                                key={t._id}
+                                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition min-h-[58px]"
+                              >
+                                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleTaskDone(t)}
+                                    aria-label="Mark task done"
+                                    className="w-6 h-6 rounded-lg border-2 border-[#C7C2B6] dark:border-[#5C5E54] hover:border-[#2B2D26] dark:hover:border-[#FFF3C4] flex items-center justify-center shrink-0 transition cursor-pointer"
+                                  />
 
-                              <div className="flex items-center gap-2 shrink-0">
-                                <div className="hidden sm:flex -space-x-1.5">
-                                  {(t.assignees || []).slice(0, 2).map((a) => (
-                                    <div
-                                      key={a._id}
-                                      title={a.name}
-                                      className="w-6 h-6 rounded-full ring-2 ring-white dark:ring-[#23251F] btn-primary text-[10px] font-bold flex items-center justify-center"
-                                    >
-                                      {a.name?.[0]?.toUpperCase()}
+                                  <button
+                                    type="button"
+                                    onClick={() => setTaskModal({ task: t })}
+                                    className="text-left min-w-0 flex-1 py-1 cursor-pointer"
+                                  >
+                                    <p className="text-sm font-semibold text-ink truncate">
+                                      {t.title}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-2.5 mt-0.5 text-[11px] text-subtle">
+                                      <span>{info.formattedDue}</span>
+                                      {totalSub > 0 && (
+                                        <span className="font-mono-num">
+                                          {doneSub}/{totalSub} steps
+                                        </span>
+                                      )}
+                                      {t.reminderAt && (
+                                        <span className="inline-flex items-center gap-0.5 text-ink font-medium">
+                                          <Bell className="w-3 h-3" /> Alert
+                                        </span>
+                                      )}
+                                      {t.comments?.length > 0 && (
+                                        <span className="inline-flex items-center gap-0.5">
+                                          <MessageSquare className="w-3 h-3" /> {t.comments.length}
+                                        </span>
+                                      )}
                                     </div>
-                                  ))}
+                                  </button>
                                 </div>
 
-                                <span
-                                  className={`font-mono-num text-[11px] font-bold px-2.5 py-1 rounded-lg ${
-                                    URGENCY_STYLES[info.urgency]
-                                  }`}
-                                >
-                                  {info.label}
-                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <div className="hidden sm:flex -space-x-1.5">
+                                    {(t.assignees || []).slice(0, 2).map((a) => (
+                                      <div
+                                        key={a._id}
+                                        title={a.name}
+                                        className="w-6 h-6 rounded-full ring-2 ring-white dark:ring-[#23251F] btn-primary text-[10px] font-bold flex items-center justify-center"
+                                      >
+                                        {a.name?.[0]?.toUpperCase()}
+                                      </div>
+                                    ))}
+                                  </div>
+
+                                  <span
+                                    className={`font-mono-num text-[11px] font-bold px-2.5 py-1 rounded-lg ${
+                                      URGENCY_STYLES[info.urgency]
+                                    }`}
+                                  >
+                                    {info.label}
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  ))}
-              </div>
-            )}
-
-            {completedTasks.length > 0 && (
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowCompleted((v) => !v)}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl surface-nav border text-xs font-semibold text-muted cursor-pointer"
-                >
-                  {showCompleted
-                    ? `Hide Completed (${completedTasks.length})`
-                    : `Show Completed (${completedTasks.length})`}
-                </button>
-
-                {showCompleted && (
-                  <div className="mt-2.5 surface-card border rounded-2xl divide-y divide-subtle overflow-hidden">
-                    {completedTasks.map((t) => (
-                      <div
-                        key={t._id}
-                        className="px-4 py-3 flex items-center justify-between gap-3 min-h-[52px]"
-                      >
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          <button
-                            type="button"
-                            onClick={() => toggleTaskDone(t)}
-                            className="w-6 h-6 rounded-lg btn-primary flex items-center justify-center shrink-0 cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setTaskModal({ task: t })}
-                            className="text-left min-w-0 flex-1 cursor-pointer"
-                          >
-                            <p className="text-sm font-medium line-through text-subtle truncate">
-                              {t.title}
-                            </p>
-                          </button>
+                            );
+                          })}
                         </div>
-                        <span className={`font-mono-num text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${URGENCY_STYLES.done}`}>
-                          Done
-                        </span>
-                      </div>
+                      </section>
                     ))}
-                  </div>
-                )}
+                </div>
+              )}
+
+              {completedTasks.length > 0 && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowCompleted((v) => !v)}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl surface-nav border text-xs font-semibold text-muted cursor-pointer"
+                  >
+                    {showCompleted
+                      ? `Hide Completed (${completedTasks.length})`
+                      : `Show Completed (${completedTasks.length})`}
+                  </button>
+
+                  {showCompleted && (
+                    <div className="mt-2.5 surface-card border rounded-2xl divide-y divide-subtle overflow-hidden">
+                      {completedTasks.map((t) => (
+                        <div
+                          key={t._id}
+                          className="px-4 py-3 flex items-center justify-between gap-3 min-h-[52px]"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleTaskDone(t)}
+                              className="w-6 h-6 rounded-lg btn-primary flex items-center justify-center shrink-0 cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTaskModal({ task: t })}
+                              className="text-left min-w-0 flex-1 cursor-pointer"
+                            >
+                              <p className="text-sm font-medium line-through text-subtle truncate">
+                                {t.title}
+                              </p>
+                            </button>
+                          </div>
+                          <span className={`font-mono-num text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${URGENCY_STYLES.done}`}>
+                            Done
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Right Summary & Team Column on Laptops/PCs */}
+            <aside className="lg:col-span-4 space-y-4">
+              {/* Goal-Gradient Progress Card */}
+              <div className="surface-card border rounded-2xl p-5">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-subtle">
+                    Progress
+                  </p>
+                  <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded-full badge-butter border">
+                    {doneCount}/{totalCount} · {progressPct}%
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-ink mb-3">
+                  {leftCount === 0 && totalCount > 0
+                    ? 'All work completed!'
+                    : `${leftCount} ${leftCount === 1 ? 'task' : 'tasks'} left to do`}
+                </p>
+                <div className="h-2.5 w-full rounded-full surface-nav overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#2B2D26] dark:bg-[#FFF3C4] transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
               </div>
-            )}
+
+              {/* At-a-Glance Breakdown */}
+              <div className="surface-card border rounded-2xl p-5 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-subtle">
+                  Breakdown
+                </p>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="surface-nav border rounded-xl p-2.5">
+                    <p className="font-mono-num text-base font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
+                      {groups[0].items.length}
+                    </p>
+                    <p className="text-[11px] text-subtle mt-0.5">Overdue</p>
+                  </div>
+                  <div className="surface-nav border rounded-xl p-2.5">
+                    <p className="font-mono-num text-base font-bold text-ink">
+                      {groups[1].items.length}
+                    </p>
+                    <p className="text-[11px] text-subtle mt-0.5">Today</p>
+                  </div>
+                  <div className="surface-nav border rounded-xl p-2.5">
+                    <p className="font-mono-num text-base font-bold text-muted">
+                      {groups[2].items.length + groups[3].items.length}
+                    </p>
+                    <p className="text-[11px] text-subtle mt-0.5">Later</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Team Snapshot */}
+              <div className="surface-card border rounded-2xl p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-subtle">
+                    Teammates ({activeWorkspace?.members?.length || 1})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('team')}
+                    className="text-xs font-semibold text-ink hover:underline cursor-pointer"
+                  >
+                    Manage
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(activeWorkspace?.members || []).map((m) => {
+                    const u = m.userId;
+                    if (!u) return null;
+                    return (
+                      <div
+                        key={u._id}
+                        className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full surface-nav border text-xs font-medium text-ink"
+                      >
+                        <span className="w-5 h-5 rounded-full btn-primary text-[10px] font-bold flex items-center justify-center">
+                          {u.name?.[0]?.toUpperCase()}
+                        </span>
+                        <span>{u.name.split(' ')[0]}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </aside>
           </div>
         )}
 
